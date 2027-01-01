@@ -44,7 +44,9 @@ export async function hideWebdriverFlag(page: Page): Promise<void> {
     .catch(() => {})
 }
 
-export async function readUserId(page: Page): Promise<number | undefined> {
+export async function readUserId(page: {
+  evaluate(pageFunction: string): Promise<unknown>
+}): Promise<number | undefined> {
   const fromGlobal = await page.evaluate('window.vk && window.vk.id').catch(() => undefined)
   const id = Number(fromGlobal)
   return Number.isFinite(id) && id > 0 ? id : undefined

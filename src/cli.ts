@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-import { writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { Command } from 'commander'
 import pc from 'picocolors'
-import { loginByQr } from './auth/qr-login.ts'
+import { type Credentials, LoginError, login } from './auth/login.ts'
 import { describeSession, FileSessionStore } from './auth/session.ts'
 import { createPuppeteerTokenIssuer, type IssuedToken, WebTokenProvider } from './auth/web-token.ts'
 import { CatalogStore } from './catalog.ts'
@@ -16,6 +16,7 @@ import { StateStore } from './state.ts'
 import { type SyncReport, sync } from './sync.ts'
 import { createHttp } from './util/http.ts'
 import { createLogger } from './util/log.ts'
+import { promptHidden, promptText } from './util/prompt.ts'
 import { VkWebClient } from './vk/web-client.ts'
 
 interface GlobalOptions {
@@ -48,6 +49,15 @@ function resolvePathsWithMigration(global: GlobalOptions): Paths {
   return paths
 }
 
+function debugSink(verbose: boolean): ((message: string) => void) | undefined {
+  const file = process.env.VKMD_LOGIN_DEBUG
+  if (file) {
+    mkdirSync(dirname(file), { recursive: true })
+    return (message) => appendFileSync(file, `${new Date().toISOString()} ${message}\n`)
+  }
+  return verbose ? (message) => console.error(pc.dim(message)) : undefined
+}
+
 function requireSession(store: FileSessionStore): {
   userId: number
   loggedIn: true
@@ -60,6 +70,12 @@ function requireSession(store: FileSessionStore): {
     process.exit(2)
   }
   return session as { userId: number; loggedIn: true; createdAt: string; profileDir: string }
+}
+
+interface LoginCommand {
+  password?: boolean
+  login?: string
+  timeout: string
 }
 
 interface SyncCommand {
@@ -176,18 +192,37 @@ async function main(): Promise<void> {
 
   program
     .command('login')
-    .description('Sign in with a QR code (opens Chrome; scan it with the VK mobile app)')
-    .option('--timeout <seconds>', 'seconds to wait for the QR confirmation', '600')
-    .action(async (cmd: { timeout: string }) => {
+    .description('Sign in to VK in a Chrome window: QR code (default) or phone/email + password')
+    .option('--password', 'sign in with a phone number or email and a password instead of the QR code')
+    .option('--login <login>', 'phone number or email (asked interactively when omitted)')
+    .option('--timeout <seconds>', 'seconds to wait for the login to complete', '600')
+    .action(async (cmd: LoginCommand) => {
       const paths = resolvePathsWithMigration(program.opts<GlobalOptions>())
       const store = new FileSessionStore(paths.sessionFile)
-      const session = await loginByQr({
-        profileDir: paths.chromeProfileDir,
-        store,
-        timeoutMs: Number(cmd.timeout) * 1000,
-        onStatus: (message) => console.log(pc.cyan(message)),
-      })
-      console.log(pc.green(`Signed in. ${describeSession(session)}`))
+      let credentials: Credentials | undefined
+      if (cmd.password) {
+        const loginName = cmd.login ?? (await promptText('VK login (phone or email): '))
+        const password = process.env.VK_PASSWORD || (await promptHidden('VK password (input is hidden): '))
+        credentials = { login: loginName, password }
+      }
+      try {
+        const session = await login({
+          method: credentials ? 'password' : 'qr',
+          credentials,
+          profileDir: paths.chromeProfileDir,
+          store,
+          timeoutMs: Number(cmd.timeout) * 1000,
+          onStatus: (message) => console.log(pc.cyan(message)),
+          onDebug: debugSink(program.opts<GlobalOptions>().verbose),
+        })
+        console.log(pc.green(`Signed in. ${describeSession(session)}`))
+      } catch (error) {
+        if (error instanceof LoginError) {
+          console.error(pc.red(error.message))
+          process.exit(2)
+        }
+        throw error
+      }
     })
 
   program

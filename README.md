@@ -21,7 +21,7 @@ State: {"done":596,"failed":0,"unavailable":4}; playlist folders: 6
 
 ## Features
 
-- **QR-code login** — `login` opens `vk.ru/login` in Chrome, you confirm in the VK app; the session lives for about a year.
+- **QR-code or password login** — `login` opens `vk.ru/login` in Chrome: scan the QR code with the VK app (default), or pass `--password` to sign in with a phone number/email and a password. 2FA and captcha are completed in the same window; the session lives for about a year.
 - **Best available quality** — FLAC > AAC 384 kbps > AAC 192 kbps > MP3 320 kbps, chosen per track, stream-copied into `.flac` / `.m4a` / `.mp3`.
 - **Tags and covers** — artist, title, album, genre, track number; album art embedded.
 - **Saved tracks and playlists** — «Моя музыка» as a flat library; playlists and albums as numbered folders with `.m3u8` (hardlinks, no duplicate disk usage).
@@ -52,6 +52,8 @@ npm install
 
 ```bash
 npm run login                 # opens Chrome: scan the QR code with the VK app and confirm (once)
+# or: phone/email + password (the password is prompted with hidden input, never stored or logged)
+npm run vk-music-dumper -- login --password [--login <phone-or-email>]
 npm run whoami                # checks the session and shows the profile and library sizes
 npm run vk-music-dumper -- list           # build the catalog without downloading
 npm run vk-music-dumper -- sync           # list → download missing → tags/covers → playlists → report
@@ -77,6 +79,12 @@ npm run vk-music-dumper -- report         # regenerate report.md
 
 `retry-failed` accepts `--quality`, `--concurrency`, `--max`, `--headed` and `--all`
 (also retry tracks VK reported as unavailable).
+
+`login --password` types the credentials into VK's own sign-in page in Chrome. If VK asks for a 2FA code, a captcha or a
+confirmation on your phone, finish it in the window — the script waits for the session cookie. For non-interactive use the
+password can come from the `VK_PASSWORD` environment variable instead of the prompt. If VK answers "Too many attempts",
+it is rate-limiting sign-ins from your network: wait a few hours (each attempt extends the block). `VKMD_LOGIN_DEBUG=<file>`
+writes what the script sees on the login page to a file for troubleshooting.
 
 Interrupted runs are simply re-run: `sync` skips everything already marked as done. For a long
 background run on Linux detach it from the shell:
@@ -125,6 +133,8 @@ plan, research notes and decisions are in [PROJECT.md](PROJECT.md).
 - VK's `duration` is approximate; files that differ a lot get a warning in `report.md` but are kept.
 - Covers come from VK's album data; tracks without an album get no cover (a playlist cover is used inside playlists).
 - Download speed was around 0.7 tracks/s at the default concurrency of 3; VK's limits for mass downloading are unknown.
+- The password is used only to fill VK's sign-in form and is never written anywhere; the session lives in `~/.config/vk-music-dumper/` (Chrome profile + marker).
+- VK rate-limits password sign-ins: after a few failed attempts the network is blocked for hours ("Too many attempts"). Use the QR code meanwhile.
 
 ## Disclaimer
 
