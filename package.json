@@ -1,0 +1,72 @@
+{
+  "name": "vk-music-dumper",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dump all music from your VK profile — saved tracks and playlists — into a local library with tags and covers, in the best quality VK serves (FLAC / AAC 384k), without re-encoding. QR-code login, no password.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "vk-music-dumper": "src/cli.ts"
+  },
+  "scripts": {
+    "spike:auth": "node spike/auth.ts",
+    "spike:probe": "node spike/probe.ts",
+    "spike:hls": "node spike/hls.ts",
+    "spike:tls-check": "node spike/tls-check.ts",
+    "spike:recon": "node spike/recon.ts",
+    "spike:recon-audio": "node spike/recon-audio.ts",
+    "spike:web-probe": "node spike/web-probe.ts",
+    "spike:web-session": "node spike/web-session.ts",
+    "spike:web-probe2": "node spike/web-probe2.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "vk-music-dumper": "node src/cli.ts",
+    "login": "node src/cli.ts login",
+    "whoami": "node src/cli.ts whoami"
+  },
+  "dependencies": {
+    "cli-progress": "^3.12.0",
+    "commander": "^15.1.0",
+    "impit": "^0.14.12",
+    "p-limit": "^7.3.3",
+    "picocolors": "^1.1.1",
+    "puppeteer-core": "^26.3.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/cli-progress": "^3.11.6",
+    "@types/node": "^26.6.12",
+    "music-metadata": "^13.12.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "optionalDependencies": {
+    "ffmpeg-static": "^5.3.0",
+    "ffprobe-static": "^3.1.0"
+  },
+  "license": "MIT",
+  "author": "Nikolai Chirkov",
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/NikolaiChirkov/vk-music-dumper.git"
+  },
+  "homepage": "https://github.com/NikolaiChirkov/vk-music-dumper#readme",
+  "bugs": {
+    "url": "https://github.com/NikolaiChirkov/vk-music-dumper/issues"
+  },
+  "keywords": [
+    "vk",
+    "vkontakte",
+    "music",
+    "downloader",
+    "hls",
+    "flac",
+    "cli",
+    "typescript"
+  ]
+}

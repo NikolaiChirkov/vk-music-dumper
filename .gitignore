@@ -1,0 +1,12 @@
+node_modules/
+downloads/
+.secrets/
+spike/out/
+_vk-music-dumper/
+*.part
+*.log
+.env
+.env.*
+.DS_Store
+_vk-audio-dump/
+Thumbs.db
