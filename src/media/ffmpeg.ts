@@ -52,7 +52,11 @@ async function bundledFfmpeg(): Promise<FfmpegPaths | undefined> {
 }
 
 function works(command: string, env: NodeJS.ProcessEnv = process.env): boolean {
-  const result = spawnSync(command, ['-version'], { stdio: 'ignore', timeout: 10_000, env })
+  const result = spawnSync(command, ['-version'], {
+    stdio: 'ignore',
+    timeout: 10_000,
+    env: { ...process.env, ...env },
+  })
   return result.status === 0 && !result.error
 }
 

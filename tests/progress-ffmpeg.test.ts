@@ -121,8 +121,8 @@ describe('logger console switch', () => {
 })
 
 describe('resolveFfmpeg', () => {
-  it('prefers a working system ffmpeg', async () => {
-    const system = await resolveFfmpeg({ FFMPEG: 'ffmpeg', FFPROBE: 'ffprobe' })
+  it.skipIf(!hasSystemFfmpeg())('prefers a working system ffmpeg', async () => {
+    const system = await resolveFfmpeg({ ...process.env, FFMPEG: 'ffmpeg', FFPROBE: 'ffprobe' })
     expect(system).toEqual({ ffmpeg: 'ffmpeg', ffprobe: 'ffprobe' })
   })
 
@@ -138,7 +138,7 @@ describe('resolveFfmpeg', () => {
   )
 
   it('rejects explicitly configured but broken binaries and reports absence', async () => {
-    await expect(resolveFfmpeg({ FFMPEG: '/nonexistent/ffmpeg' })).rejects.toBeInstanceOf(
+    await expect(resolveFfmpeg({ ...process.env, FFMPEG: '/nonexistent/ffmpeg' })).rejects.toBeInstanceOf(
       FfmpegUnavailableError,
     )
     expect(findFfmpeg({ PATH: '/nonexistent' })).toBeUndefined()
@@ -153,4 +153,10 @@ function hasBundledFfmpeg(): boolean {
   } catch {
     return false
   }
+}
+
+function hasSystemFfmpeg(): boolean {
+  const probe = (command: string): boolean =>
+    spawnSync(command, ['-version'], { stdio: 'ignore' }).status === 0
+  return probe('ffmpeg') && probe('ffprobe')
 }
